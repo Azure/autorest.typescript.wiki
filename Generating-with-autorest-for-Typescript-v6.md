@@ -10,7 +10,7 @@ You can find the latest (v6) release [here](https://github.com/Azure/autorest.ty
 
 You must pass `--use` to the tgz file. Current version at the time of this writing:
 
-> `--use=@autorest/typescript@v6.0.0-dev.20200424.1`
+> `--use=@autorest/typescript@6.0.0-dev.20200428.2`
 
 Example:
 
