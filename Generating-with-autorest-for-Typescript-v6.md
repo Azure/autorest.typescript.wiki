@@ -10,7 +10,7 @@ You can find the latest (v6) release [here](https://github.com/Azure/autorest.ty
 
 You must pass `--use` to the tgz file. Current version at the time of this writing:
 
-> `--use=@autorest/typescript@6.0.0-dev.20200428.2`
+> `--use=@autorest/typescript@6.0.0-dev.20200510.1`
 
 Example:
 
@@ -19,7 +19,7 @@ autorest
 --version="3.0.6267" 
 --typescript 
 --package-name=@azure/arm-adhybridhealthservice
---use="@autorest/typescript"@"6.0.0-dev.20200428.2"
+--use="@autorest/typescript"@"6.0.0-dev.20200510.1"
 https://github.com/Azure/azure-rest-api-specs/blob/49fc16354df7211f8392c56884a3437138317d1f/specification/adhybridhealthservice/resource-manager/readme.md
 ```
 
