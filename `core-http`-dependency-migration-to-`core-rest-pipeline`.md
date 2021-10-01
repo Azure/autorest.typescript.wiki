@@ -1,3 +1,20 @@
+## Generation
+In the swagger configuration file, you need to use the correct extension. For example, the code:
+
+```
+use-extension:
+  "@autorest/typescript": "6.0.0-beta.4"
+```
+
+This should be modified as:
+
+```
+use-extension:
+  "@autorest/typescript": "6.0.0-beta.13"
+```
+
+You can find the latest version to be used at [npmjs](https://www.npmjs.com/package/@autorest/typescript). The `use-core-v2` property must be changed from `false` to `true`.
+
 ## Import Changes
 * `createPipelineFromOptions` - Need not be used after the migration
 * `InternalPipelineOptions` - Change it to `InternalClientPipelineOptions`
@@ -9,6 +26,18 @@
 * `OperationOptions` - Change it to use `OperationOptions` from `core-rest-pipeline`
 * `delay` - Use a local copy of the `delay` (until `core-util` package is released)
 * `isNode` - Use a local copy of the `isNode` (until `core-util` package is released)
+
+### Imports for creating policies
+
+The following imports should be removed while creating the policies.
+
+* RequestPolicy - Need not be used after the migration
+* BaseRequestPolicy - Need not be used after the migration
+* WebResourceLike - Need not be used after the migration
+* HttpOperationResponse - Need not be used after the migration
+* RequestPolicyOptionsLike - Need not be used after the migration
+
+Instead, the following imports (from `core-rest-pipeline`) should be used: `PipelinePolicy`,`PipelineRequest`,`SendRequest` & `PipelineResponse`.
 
 ## Constructor Changes
 ### Pipeline Changes
@@ -122,3 +151,61 @@ With the migration, it has to be modified with `Extract` property. The code shou
 public async getDocument<Fields extends Extract<keyof T, string>>(key: string, options: GetDocumentOptions<Fields> = {}): Promise<T> {
 ```
 
+### Creating custom policies
+While using the `core-http`, we use custom class that extends `BaseRequestPolicy` with a `sendRequest` method (with `webResource` parameter). The code looks like:
+
+```js
+export function createSearchApiKeyCredentialPolicy(
+  credential: KeyCredential
+): RequestPolicyFactory {
+  return {
+    create: (nextPolicy: RequestPolicy, options: RequestPolicyOptionsLike) => {
+      return new SearchApiKeyCredentialPolicy(nextPolicy, options, credential);
+    }
+  };
+}
+
+/**
+ * A concrete implementation of an AzureKeyCredential policy
+ * using the appropriate header for Azure Cognitive Search
+ */
+class SearchApiKeyCredentialPolicy extends BaseRequestPolicy {
+  private credential: KeyCredential;
+
+  constructor(
+    nextPolicy: RequestPolicy,
+    options: RequestPolicyOptionsLike,
+    credential: KeyCredential
+  ) {
+    super(nextPolicy, options);
+    this.credential = credential;
+  }
+
+  public async sendRequest(webResource: WebResourceLike): Promise<HttpOperationResponse> {
+    if (!webResource) {
+      throw new Error("webResource cannot be null or undefined");
+    }
+
+    webResource.headers.set(API_KEY_HEADER_NAME, this.credential.key);
+    return this._nextPolicy.sendRequest(webResource);
+  }
+}
+```
+
+This has been simplified in the `core-rest-pipeline` model. You could create the custom policy like this:
+
+```js
+const searchApiKeyCredentialPolicy = "SearchApiKeyCredentialPolicy";
+
+export function createSearchApiKeyCredentialPolicy(credential: KeyCredential): PipelinePolicy {
+  return {
+    name: searchApiKeyCredentialPolicy,
+    async sendRequest(request: PipelineRequest, next: SendRequest): Promise<PipelineResponse> {
+      if (!request.headers.has(API_KEY_HEADER_NAME)) {
+        request.headers.set(API_KEY_HEADER_NAME, credential.key);
+      }
+      return next(request);
+    }
+  };
+}
+```
