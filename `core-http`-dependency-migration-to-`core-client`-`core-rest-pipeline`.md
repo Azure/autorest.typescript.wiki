@@ -1,3 +1,7 @@
+The [`@azure/search-documents`](https://www.npmjs.com/package/@azure/search-documents) has been migrated from `@azure/core-http` dependency to `@azure/core-client`/`@azure/core-rest-pipeline` packages. The PR for the same is available at [#17872](https://github.com/Azure/azure-sdk-for-js/pull/17872). The steps and details for the migration have been documented here.
+
+_Note: These steps are specific to one migration and might not consist of all possible scenarios._
+
 ## Generation
 In the swagger configuration file, you need to use the correct extension. For example, the code:
 
@@ -209,3 +213,6 @@ export function createSearchApiKeyCredentialPolicy(credential: KeyCredential): P
   };
 }
 ```
+
+### Modifying `package.json` file
+Remove the dependency on `@azure/core-http` and make a dependency on `@azure/core-client` & `@azure/core-rest-pipeline` packages. 
