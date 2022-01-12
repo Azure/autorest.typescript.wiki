@@ -44,6 +44,25 @@ The following imports should be removed while creating the policies.
 Instead, the following imports (from `core-rest-pipeline`) should be used: `PipelinePolicy`,`PipelineRequest`,`SendRequest` & `PipelineResponse`.
 
 ## Constructor Changes
+
+### Remove the code to handle `userAgentOptions`
+
+In the constructor of the custom client, if there is any code (similar to the one below) to create and pass `userAgentOptions` to GeneratedClient, it should be removed. The userAgentOptions is now handled by GeneratedClient automatically.
+
+```ts
+    const libInfo = `azsdk-js-<service name>/${SDK_VERSION}`;
+    if (!options.userAgentOptions) {
+      options.userAgentOptions = {};
+    }
+    if (options.userAgentOptions.userAgentPrefix) {
+      options.userAgentOptions.userAgentPrefix = `${options.userAgentOptions.userAgentPrefix} ${libInfo}`;
+    } else {
+      options.userAgentOptions.userAgentPrefix = libInfo;
+    }
+```
+
+Please DO verify that proper telemetry information is set in the HTTP headers when the SDK is sending out requests.
+
 ### Pipeline Changes
 While using the `core-http`, we create a pipeline using `createPipelineFromOptions`. This pipeline is passed to the constructor of the GenerateClient. The code looks like:
 
