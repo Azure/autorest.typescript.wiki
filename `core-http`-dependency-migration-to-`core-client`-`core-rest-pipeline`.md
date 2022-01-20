@@ -19,6 +19,9 @@ use-extension:
 
 You can find the latest version to be used at [npmjs](https://www.npmjs.com/package/@autorest/typescript). The `use-core-v2` property must be changed from `false` to `true`.
 
+## Modifying `package.json` file
+Remove the dependency on `@azure/core-http` and make a dependency on `@azure/core-client` & `@azure/core-rest-pipeline` packages.
+
 ## Import Changes
 * `createPipelineFromOptions` - Need not be used after the migration
 * `InternalPipelineOptions` - Change it to `InternalClientPipelineOptions`
@@ -29,7 +32,7 @@ You can find the latest version to be used at [npmjs](https://www.npmjs.com/pack
 * `RestError` -  Change it to use `RestError` from `core-rest-pipeline`
 * `OperationOptions` - Change it to use `OperationOptions` from `core-rest-pipeline`
 * `delay` - Use a local copy of the `delay` (until `core-util` package is released)
-* `isNode` - Use a local copy of the `isNode` (until `core-util` package is released)
+* `isNode` - Use a local copy of the `isNode` (until `core-util` package is released) ([Here](#Local-copy-of-isnode) is the code ready for you to copy)
 
 ### Imports for creating policies
 
@@ -233,5 +236,65 @@ export function createSearchApiKeyCredentialPolicy(credential: KeyCredential): P
 }
 ```
 
-### Modifying `package.json` file
-Remove the dependency on `@azure/core-http` and make a dependency on `@azure/core-client` & `@azure/core-rest-pipeline` packages. 
+## Other changes to consider when doing the migration
+
+### Minor version bump
+Consider making a minor version bump when doing the migration to Core V2. Update the changelog as well.
+
+#### Metadata in package.json
+The sdk bot uses metadata in the package.json to automatically upgrade the package version in the code after each release, like [in this PR](https://github.com/Azure/azure-sdk-for-js/pull/16903). Here is an example of how the metadata section looks in [the Mixed Reality package.json](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/mixedreality/mixed-reality-authentication/package.json#L108-L123):
+```
+"//metadata": {
+    "constantPaths": [
+      {
+        "path": "src/generated/mixedRealityStsRestClientContext.ts",
+        "prefix": "packageVersion"
+      },
+      {
+        "path": "src/constants.ts",
+        "prefix": "SDK_VERSION"
+      },
+      {
+        "path": "swagger/README.md",
+        "prefix": "package-version"
+      }
+    ]
+  },
+```
+
+When doing the minor version bump, also check if all paths are covering all the constants where the package version is being specified and add any missing constant path to the array.
+
+### Local copy of `isNode`
+
+Create a new file `isNode.ts` and import `isNode` from it, in that file add the following code:
+```js
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+/**
+ * A constant that indicates whether the environment the code is running is Node.JS.
+ */
+export const isNode =
+  typeof process !== "undefined" && Boolean(process.version) && Boolean(process.versions?.node);
+```
+
+#### If the packages support browser
+
+In that case, another file named `isNode.browser.ts` is needed. Copy the following into that file:
+
+```js
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+/**
+ * A constant that indicates whether the environment the code is running is Node.JS.
+ */
+export const isNode = false;
+```
+
+Next, add a browser mapping in the package.json, similar to this example from [Core](https://github.com/Azure/azure-sdk-for-js/blob/78f849db779d9d2045571c5dbd973f18113b2553/sdk/core/core-util/package.json#L8-L10):
+```
+browser": { 
+   "./dist-esm/src/isNode.js": "./dist-esm/src/isNode.browser.js" 
+ }, 
+```
