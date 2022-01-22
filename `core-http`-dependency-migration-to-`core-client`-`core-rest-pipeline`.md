@@ -298,3 +298,6 @@ browser": {
    "./dist-esm/src/isNode.js": "./dist-esm/src/isNode.browser.js" 
  }, 
 ```
+
+### Update test recordings
+It is possible that unit tests will start failing after doing the migration, which could be caused by the test recordings not being up to date. Consider re-recording the tests after doing the generation and migration. More information on the new test recorder can be found in [this document](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/test-utils/recorder/MIGRATION.md).
