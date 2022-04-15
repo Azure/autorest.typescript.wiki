@@ -30,7 +30,7 @@ Remove the dependency on `@azure/core-http` and make a dependency on `@azure/cor
 * `PipelineOptions` - Change it to `CommonClientOptions`
 * `bearerTokenAuthenticationPolicy` - Change it to use `bearerTokenAuthenticationPolicy` from `core-rest-pipeline`
 * `RestError` -  Change it to use `RestError` from `core-rest-pipeline`
-* `OperationOptions` - Change it to use `OperationOptions` from `core-rest-pipeline`
+* `OperationOptions` - Change it to use `OperationOptions` from `core-client`
 * `delay` - Use a local copy of the `delay` (until `core-util` package is released)
 * `isNode` - Use a local copy of the `isNode` (until `core-util` package is released) ([Here](#Local-copy-of-isnode) is the code ready for you to copy)
 
