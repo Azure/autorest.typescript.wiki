@@ -31,8 +31,14 @@ Remove the dependency on `@azure/core-http` and make a dependency on `@azure/cor
 * `bearerTokenAuthenticationPolicy` - Change it to use `bearerTokenAuthenticationPolicy` from `core-rest-pipeline`
 * `RestError` -  Change it to use `RestError` from `core-rest-pipeline`
 * `OperationOptions` - Change it to use `OperationOptions` from `core-client`
-* `delay` - Use a local copy of the `delay` (until `core-util` package is released)
-* `isNode` - Use a local copy of the `isNode` (until `core-util` package is released) ([Here](#Local-copy-of-isnode) is the code ready for you to copy)
+* `delay` - Import it from `core-util`
+* `isNode` - Import it from `core-util`
+* `WebResourceLike` - Change it to `PipelineRequest` from `core-rest-pipeline`
+* `HttpOperationResponse` - Change it to `PipelineResponse` from `core-rest-pipeline`
+* `RequestOptionsBase` - Change it to `OperationOptions`
+* `DefaultHttpClient` - Change it to `createDefaultHttpClient` from `core-rest-pipeline`
+
+_Note: [core-util](https://www.npmjs.com/package/@azure/core-util/) is still in beta, use a local copy instead if there is a conflict with the package_
 
 ### Imports for creating policies
 
@@ -40,7 +46,6 @@ The following imports should be removed while creating the policies.
 
 * RequestPolicy - Need not be used after the migration
 * BaseRequestPolicy - Need not be used after the migration
-* WebResourceLike - Need not be used after the migration
 * HttpOperationResponse - Need not be used after the migration
 * RequestPolicyOptionsLike - Need not be used after the migration
 
@@ -236,13 +241,32 @@ export function createSearchApiKeyCredentialPolicy(credential: KeyCredential): P
 }
 ```
 
-## Other changes to consider when doing the migration
+## Troubleshooting
 
-### Minor version bump
-Consider making a minor version bump when doing the migration to Core V2. Update the changelog as well.
+### Update test recordings
+It is possible that unit tests will start failing after doing the migration, which could be caused by the test recordings not being up to date. Consider re-recording the tests after doing the generation and migration. More information on the new test recorder can be found in [this document](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/test-utils/recorder/MIGRATION.md).
 
-#### Metadata in package.json
+### Tests not passing due to a Fetch error
+Old core package used to depend on `XhrHttpRequest`, which is no longer needed in Core V2. However, old recorder still uses it, so it's a good idea to migrate the recorder to the new one when you are doing this migration. If you are facing a fetch error when running your tests, you have to options:
+
+1. Migrate to the new recorder, here's a [detailed guide](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/test-utils/recorder/MIGRATION.md) for this.
+-or-
+2. Update your test client to include an XhrHttpClient in the options:
+Import `createXhrHttpClient` from `test-utils`. Then, in the test client definition add an `httpClient` option that includes `createXhrHttpClient` only for browser tests. Here's an example:
+```typescript
+const client = new SecretClient(keyVaultUrl, credential, {
+  serviceVersion,
+  httpClient: isNode ? undefined : createXhrHttpClient(),
+});
+```
+
+## Other changes to consider when migrating to Core V2
+
+<details>
+  <summary>Metadata in Package.json</summary>
+
 The sdk bot uses metadata in the package.json to automatically upgrade the package version in the code after each release, like [in this PR](https://github.com/Azure/azure-sdk-for-js/pull/16903). Here is an example of how the metadata section looks in [the Mixed Reality package.json](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/mixedreality/mixed-reality-authentication/package.json#L108-L123):
+
 ```
 "//metadata": {
     "constantPaths": [
@@ -264,7 +288,10 @@ The sdk bot uses metadata in the package.json to automatically upgrade the packa
 
 When doing the minor version bump, also check if all paths are covering all the constants where the package version is being specified and add any missing constant path to the array.
 
-### Local copy of `isNode`
+</details>
+
+<details>
+  <summary>Local copy of `isNode`</summary>
 
 Create a new file `isNode.ts` and import `isNode` from it, in that file add the following code:
 ```js
@@ -299,5 +326,4 @@ browser": {
  }, 
 ```
 
-### Update test recordings
-It is possible that unit tests will start failing after doing the migration, which could be caused by the test recordings not being up to date. Consider re-recording the tests after doing the generation and migration. More information on the new test recorder can be found in [this document](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/test-utils/recorder/MIGRATION.md).
+</details>
