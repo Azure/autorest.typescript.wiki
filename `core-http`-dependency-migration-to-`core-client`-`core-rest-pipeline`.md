@@ -169,6 +169,62 @@ public async indexDocuments(batch: IndexDocumentsBatch<T>, options: IndexDocumen
       if (options.throwOnAnyFailure && status === 207) {
 ```
 
+#### Changes to mock clients that return a response for unit tests
+Sometimes, there are tests that use mock clients with error responses just for the sake of the test. Usually, those clients would override a method by returning a `_response`, take this example from KeyVault:
+```typescript
+it("403 doesn't throw", async function () {
+      const code = 403;
+      const client: any = {
+        async recoverDeletedCertificate(): Promise<any> {
+          return {
+            _response: {
+              bodyAsText: JSON.stringify({
+            id: "/version/name/version",
+            recoveryId: "something",
+              }),
+            },
+          };
+        },
+        async getCertificate(): Promise<any> {
+          throw new RestError(`${code}`, { statusCode: code });
+        },
+      };
+
+      [...]
+
+    });
+```
+Since the `_response` property is no longer used in CoreV2, instead of returning an object the fake client should create a response and call `.onResponse`. So you'll end up with something like this:
+```typescript
+it("403 doesn't throw", async function () {
+      const code = 403;
+      const fooClient: Partial<KeyVaultClient> = {
+        async recoverDeletedCertificate(_a,_b,c): Promise<any> {
+          const request: PipelineRequest = {url: "", method: "GET", headers: createHttpHeaders(), timeout: 100, withCredentials: false, requestId: "something"};
+          const body = {
+            id: "/version/name/version",
+            recoveryId: "something",
+          }
+          const response : FullOperationResponse = {
+            request: request,
+            bodyAsText: JSON.stringify(body),
+            status: code,
+            headers: createHttpHeaders(),
+            parsedBody: body,
+          };
+          c?.onResponse && c.onResponse(response, response , {});
+        },
+
+        async getCertificate(): Promise<any> {
+          throw new RestError(`${code}`, { statusCode: code });
+        },
+      };
+
+      [...]
+
+    });
+```
+
 ### Need of `Extract` property
 While using the `core-http`, there are places where you could use `Fields extend keyof T`. The code looks like:
 
@@ -259,6 +315,17 @@ const client = new SecretClient(keyVaultUrl, credential, {
   httpClient: isNode ? undefined : createXhrHttpClient(),
 });
 ```
+
+### Requests failing due to a duplication of the Path in the URL
+
+If you encounter an error like:
+> Secret /deletetSecrets was not found...
+
+Take a look at the request's URL. If the URL has the path duplicated, like `https://mykeyvault.vault.azure.net/deletedsecrets/deletedsecrets?api-version...` this is caused by the iterator being in in the convienence layer, so you will need to make changes in there.
+
+Any method call that passes a continuationToken should be replaced by a method of the same name with the sufix `Next`. For example: `getDeletedSecret(continuationToken, options )` should be changed to `getDeletedSecretNext(vaultURI, continuationToken, options)`.
+
+Another solution is to generate the client with the flag `disable-async-iterators` set to `false`, this will generate the async iterators and there will be no need for them in the convenience layer.
 
 ## Other changes to consider when migrating to Core V2
 
